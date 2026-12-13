@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Psychology Vocab Trainer</title>
-<meta name="theme-color" content="#2c4a7a">
+<meta name="theme-color" id="tcLight" content="#f4f6fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" id="tcDark" content="#13171f" media="(prefers-color-scheme: dark)">
+<script>
+(function(){ try{ var t = localStorage.getItem("psyVocab.theme"); if(t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -27,6 +31,15 @@
     --tip-bg:#e6e9ef; --tip-text:#13171f; --shadow:none;
   }
 }
+:root[data-theme="dark"]{
+  --bg:#13171f; --card:#1c222d; --text:#e6e9ef; --muted:#9aa4b5; --line:#2e3644;
+  --accent:#8fb2ec; --accent-soft:#25324a;
+  --ok:#4cc27e; --ok-soft:#173526; --bad:#ef6b6b; --bad-soft:#3d1f22; --mid:#e3b04b; --mid-soft:#3a3020;
+  --tip-bg:#e6e9ef; --tip-text:#13171f; --shadow:none;
+}
+:root[data-theme="light"]{color-scheme:light} :root[data-theme="dark"]{color-scheme:dark}
+.themebtn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;font:inherit;font-size:15px;padding:6px 11px;cursor:pointer;line-height:1.3}
+.headright{display:flex;align-items:center;gap:8px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:780px;margin:0 auto;padding:28px 16px 60px}
@@ -158,7 +171,7 @@ header{flex-wrap:wrap}
 <div class="wrap">
   <header>
     <h1>Psychology Vocab · B2</h1>
-    <span class="tabs" id="tabs"><button data-t="tests">Testy</button><button data-t="fc">Fiszki</button></span>
+    <span class="headright"><span class="tabs" id="tabs"><button data-t="tests">Testy</button><button data-t="fc">Fiszki</button></span><button class="themebtn" id="themeBtn" title="Motyw"></button></span>
     <span class="muted small" id="hdrMeta"></span>
   </header>
 
@@ -683,6 +696,22 @@ $("impFile").onchange = e => { const f = e.target.files[0]; if(!f) return; f.tex
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+/* ================= THEME (auto / light / dark) ================= */
+const THEMES = {auto:{icon:"◐ Auto", next:"light", label:"jak w telefonie"}, light:{icon:"☀️", next:"dark", label:"jasny"}, dark:{icon:"🌙", next:"auto", label:"ciemny"}};
+let theme = "auto"; try{ theme = localStorage.getItem("psyVocab.theme") || "auto"; }catch(e){}
+if(!THEMES[theme]) theme = "auto";
+function applyTheme(){
+  const root = document.documentElement;
+  if(theme === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
+  const bg = {light:"#f4f6fa", dark:"#13171f"};
+  $("tcLight").content = theme === "auto" ? bg.light : bg[theme];
+  $("tcDark").content  = theme === "auto" ? bg.dark  : bg[theme];
+  $("themeBtn").textContent = THEMES[theme].icon;
+  $("themeBtn").title = `Motyw: ${THEMES[theme].label} (stuknij, by zmienić)`;
+}
+$("themeBtn").onclick = () => { theme = THEMES[theme].next; try{ localStorage.setItem("psyVocab.theme", theme); }catch(e){} applyTheme(); };
+applyTheme();
 
 /* ================= FLASHCARDS (Leitner) ================= */
 const FC_INT = [0, 0, 1, 3, 7, 14];          // days until next review, by box (1..5)
