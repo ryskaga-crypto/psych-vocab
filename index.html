@@ -122,14 +122,102 @@ table.words td.num{text-align:right;white-space:nowrap}
 .tablewrap{max-height:420px;overflow:auto;margin-top:10px}
 .hidden{display:none!important}
 @media (max-width:520px){ .sentence{font-size:18px} .card{padding:18px} }
+/* tabs */
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.tabs button{border:none;background:none;color:var(--text);font:inherit;font-size:15px;padding:7px 16px;cursor:pointer}
+.tabs button.on{background:var(--accent);color:var(--card);font-weight:600}
+header{flex-wrap:wrap}
+/* flashcards */
+.boxes{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:10px 0 8px}
+.boxes div{height:100%}
+.b0{background:var(--line)} .b1{background:#d9534f} .b2{background:#e8943a} .b3{background:#d8c23a} .b4{background:#7cbf5a} .b5{background:#2e9e5b}
+.flashwrap{perspective:1200px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.flash{position:relative;min-height:300px;border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 22px 28px;cursor:pointer;transition:transform .25s, opacity .25s}
+.flash.dragging{transition:none}
+.flash .side{color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;position:absolute;top:14px;left:18px}
+.flash .settag{position:absolute;top:12px;right:16px}
+.flash .big{font-size:30px;font-weight:700;line-height:1.25;color:var(--text)}
+.flash .mid{font-size:21px;font-weight:600;color:var(--accent);margin-top:10px;line-height:1.3}
+.flash .def{color:var(--muted);font-size:15px;margin-top:12px;max-width:560px}
+.flash .ex{font-size:15px;margin-top:14px;max-width:560px;padding-top:12px;border-top:1px solid var(--line)}
+.flash .ex b{color:var(--ok)}
+.flash .tapnote{color:var(--muted);font-size:13px;margin-top:18px}
+.flash.back{border-color:var(--accent)}
+.swipe-ok{box-shadow:0 0 0 3px var(--ok) inset!important}
+.swipe-bad{box-shadow:0 0 0 3px var(--bad) inset!important}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.grades .btn{padding:13px 8px;font-weight:600}
+.g-bad{border-color:var(--bad)!important;color:var(--bad)} .g-mid{border-color:var(--mid)!important;color:var(--mid)} .g-ok{border-color:var(--ok)!important;color:var(--ok)}
+.navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media (max-width:520px){ .flash .big{font-size:25px} .flash{min-height:270px} }
+@media (hover:none){ #fcKeys, #keysHint{display:none!important} }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>Psychology Vocab · B2</h1>
+    <span class="tabs" id="tabs"><button data-t="tests">Testy</button><button data-t="fc">Fiszki</button></span>
     <span class="muted small" id="hdrMeta"></span>
   </header>
+
+  <!-- FLASHCARDS MENU -->
+  <section id="fcMenu" class="hidden">
+    <div class="card">
+      <h2>Fiszki</h2>
+      <div class="settings">
+        <label>Talia:
+          <select id="fcDeck"></select>
+        </label>
+        <label>Kierunek:
+          <span class="seg" id="fcDirSeg"><button data-d="en">EN → PL</button><button data-d="pl">PL → EN</button></span>
+        </label>
+      </div>
+      <div class="modes">
+        <button class="btn mode" id="fcToday"><b>Na dziś</b><span id="fcTodaySub"></span></button>
+        <button class="btn mode" id="fcMore"><b>Więcej nowych</b><span id="fcMoreSub"></span></button>
+        <button class="btn mode" id="fcBrowse"><b>Przeglądaj</b><span id="fcBrowseSub"></span></button>
+      </div>
+      <p class="muted small" style="margin:14px 0 0">Stuknij kartę, żeby ją odwrócić, i oceń się: <b>Nie wiem / Prawie / Wiem</b>. Na telefonie możesz też przesunąć kartę: <b>w prawo = wiem</b>, <b>w lewo = nie wiem</b>.</p>
+    </div>
+    <div class="card">
+      <div class="row spread"><h2 style="margin:0">Pudełka</h2><span class="muted small" id="fcBoxNum"></span></div>
+      <div class="boxes" id="fcBoxes"></div>
+      <div class="legend" id="fcLegend"></div>
+      <p class="muted small" style="margin:10px 0 0">„Wiem” przenosi kartę do następnego pudełka, więc wraca coraz rzadziej: 1 → 3 → 7 → 14 dni. „Prawie” to powtórka jutro, a „Nie wiem” wraca karta do pudełka 1 i jeszcze raz w tej sesji. Karta w pudełku 5 jest <b>opanowana</b>. Każdy kierunek (EN → PL i PL → EN) ma osobne pudełka.</p>
+    </div>
+  </section>
+
+  <!-- FLASHCARDS STUDY -->
+  <section id="fcStudy" class="hidden">
+    <div id="fcRun">
+      <div class="row spread" style="margin-bottom:10px">
+        <span class="qnum" id="fcCount"></span>
+        <span class="tag" id="fcTag"></span>
+      </div>
+      <div class="flashwrap"><div class="flash" id="flash"></div></div>
+      <div class="grades hidden" id="fcGrades">
+        <button class="btn g-bad" data-g="dont">✗ Nie wiem</button>
+        <button class="btn g-mid" data-g="almost">~ Prawie</button>
+        <button class="btn g-ok" data-g="know">✓ Wiem</button>
+      </div>
+      <div class="navrow hidden" id="fcNav">
+        <button class="btn" id="fcPrev">← Poprzednia</button>
+        <button class="btn primary" id="fcNext">Następna →</button>
+      </div>
+      <div class="hint" id="fcKeys"></div>
+    </div>
+    <div class="card hidden" id="fcDone">
+      <h2 id="fcDoneTitle">Sesja zakończona 🎉</h2>
+      <div id="fcDoneText" class="muted"></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" id="fcDoneMore">Jeszcze 10 nowych</button>
+        <button class="btn" id="fcDoneMenu">Menu fiszek</button>
+      </div>
+    </div>
+    <button class="btn link" id="fcQuit" style="margin-top:10px">← Zakończ i wróć do menu fiszek</button>
+  </section>
 
   <!-- MENU -->
   <section id="menu">
@@ -201,7 +289,7 @@ table.words td.num{text-align:right;white-space:nowrap}
     <div class="card">
       <h2>Ostatnie wyniki</h2>
       <div id="history" class="muted small"></div>
-      <div class="row" style="margin-top:12px"><button class="btn link" id="resetAll">Wyczyść cały postęp (statystyki, powtórki, wyniki)</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn link" id="resetAll">Wyczyść cały postęp (statystyki, powtórki, wyniki, fiszki)</button></div>
     </div>
     <p class="muted small" id="storageWarn"></p>
   </section>
@@ -277,13 +365,22 @@ let stats = load(LS.stats, {});      // key -> {a,c,w,s}
 let history = load(LS.hist, []);
 let prefs = Object.assign({test:"mix", fmt:"choice", seq:{}}, load(LS.prefs, {}));
 if(!prefs.seq) prefs.seq = {};
+LS.cards = "psyVocab.cards.v1";
+const freshCards = () => ({en:{}, pl:{}, newDay:{en:{d:0,n:0}, pl:{d:0,n:0}}});
+let cards = Object.assign(freshCards(), load(LS.cards, {}));
+if(!cards.newDay) cards.newDay = freshCards().newDay;
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const tip = k => `${W[k].w} – ${W[k].pl}`;
-const show = id => { ["menu","quiz","summary"].forEach(s => $(s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); };
+const show = id => {
+  ["menu","quiz","summary","fcMenu","fcStudy"].forEach(s => $(s).classList.toggle("hidden", s!==id));
+  const tab = id.startsWith("fc") ? "fc" : "tests";
+  $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  window.scrollTo(0,0);
+};
 function plural(n,a,b,c){ if(n===1) return a; const d=n%10, e=n%100; return (d>=2&&d<=4&&!(e>=12&&e<=14)) ? b : c; }
 const norm = s => s.toLowerCase().replace(/[‘’]/g,"'").replace(/[-–—]/g," ").replace(/behaviour/g,"behavior").replace(/[^a-z' ]/g," ").replace(/\s+/g," ").trim();
 const baseForms = k => { const w = W[k].w.replace(/\(.*?\)/g,""); return [w, w.replace(/^to /,""), w.replace(/^to /,"").replace(/ (sb|sth)$/,"")].map(norm); };
@@ -371,7 +468,7 @@ $("mWeak").onclick   = () => {
   start(spread(ids).slice(0, SESSION), "Najsłabsze słówka");
 };
 $("resetReview").onclick = () => { if(confirm("Wyczyścić całą listę powtórek?")){ review = {}; save(LS.review, review); renderMenu(); } };
-$("resetAll").onclick = () => { if(confirm("Na pewno wyczyścić CAŁY postęp: statystyki słówek, powtórki i wyniki?")){ review={}; stats={}; history=[]; save(LS.review,review); save(LS.stats,stats); save(LS.hist,history); renderMenu(); } };
+$("resetAll").onclick = () => { if(confirm("Na pewno wyczyścić CAŁY postęp: statystyki słówek, powtórki, wyniki i fiszki?")){ review={}; stats={}; history=[]; cards=freshCards(); save(LS.review,review); save(LS.stats,stats); save(LS.hist,history); save(LS.cards,cards); renderMenu(); } };
 
 /* ---------- quiz ---------- */
 let S = null;
@@ -529,7 +626,7 @@ $("qcard").addEventListener("click", e => {
 });
 
 /* ---------- export / import progress ---------- */
-function exportObj(){ return {app:"psyVocab", v:1, exported:new Date().toISOString(), review, stats, history, prefs}; }
+function exportObj(){ return {app:"psyVocab", v:1, exported:new Date().toISOString(), review, stats, history, prefs, cards}; }
 function toCode(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return "PSYVOCAB:" + btoa(s); }
 function fromText(t){
   t = t.trim();
@@ -551,7 +648,11 @@ function mergeIn(o){
   history.sort((a,b) => ts(a)-ts(b)); history = history.slice(-50);
   const seq = (o.prefs && o.prefs.seq) || {};
   for(const k in seq) prefs.seq[k] = Math.max(prefs.seq[k]||0, seq[k]);
-  save(LS.stats, stats); save(LS.review, review); save(LS.hist, history); save(LS.prefs, prefs);
+  for(const dir of ["en","pl"]){
+    const src = (o.cards && o.cards[dir]) || {};
+    for(const k in src){ const a = cards[dir][k], b = src[k]; if(!a || (b.r||0) > (a.r||0)) cards[dir][k] = b; }
+  }
+  save(LS.stats, stats); save(LS.review, review); save(LS.hist, history); save(LS.prefs, prefs); save(LS.cards, cards);
   return added;
 }
 function doImport(text){
@@ -583,7 +684,214 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
-renderMenu();
+/* ================= FLASHCARDS (Leitner) ================= */
+const FC_INT = [0, 0, 1, 3, 7, 14];          // days until next review, by box (1..5)
+const NEW_PER_DAY = 15, MORE = 10;
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset()*60000) / 86400000);
+Object.assign(prefs, {fcDeck: prefs.fcDeck || "all", fcDir: prefs.fcDir || "en"});
+const DECKS = [["all","Wszystkie"],["Q1","Q1 – Vocab set 1"],["Q2","Q2 – Personality"],["Q3","Q3 – Human Development"],["Q4","Q4 – Social Psychology"],["weak","Najsłabsze z testów"]];
+function deckKeys(d){
+  if(d === "all") return KEYS;
+  if(d === "weak") return weakKeys();
+  return KEYS.filter(k => k.startsWith(d));
+}
+const cst = k => cards[prefs.fcDir][k];
+function newUsedToday(){ const nd = cards.newDay[prefs.fcDir]; return nd.d === today() ? nd.n : 0; }
+function fcCounts(keys){
+  const t = today(), c = {due:0, nw:0, box:[0,0,0,0,0,0], tomorrow:0};
+  keys.forEach(k => { const s = cst(k); if(!s){ c.nw++; c.box[0]++; return; }
+    c.box[s.b]++; if(s.d <= t) c.due++; else if(s.d === t+1) c.tomorrow++; });
+  return c;
+}
+
+(function initFc(){
+  $("fcDeck").onchange = () => { prefs.fcDeck = $("fcDeck").value; save(LS.prefs, prefs); renderFc(); };
+  $("fcDirSeg").querySelectorAll("button").forEach(b => b.onclick = () => { prefs.fcDir = b.dataset.d; save(LS.prefs, prefs); renderFc(); });
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => {
+    prefs.tab = b.dataset.t; save(LS.prefs, prefs);
+    b.dataset.t === "fc" ? renderFc() : renderMenu();
+  });
+})();
+
+function renderFc(){
+  const wk = weakKeys().length;
+  $("fcDeck").innerHTML = DECKS.map(([v,l]) => {
+    const n = deckKeys(v).length;
+    return `<option value="${v}" ${v==="weak" && !n ? "disabled" : ""}>${l} (${n})</option>`;
+  }).join("");
+  if(prefs.fcDeck === "weak" && !wk) prefs.fcDeck = "all";
+  $("fcDeck").value = prefs.fcDeck;
+  $("fcDirSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.d === prefs.fcDir));
+  const keys = deckKeys(prefs.fcDeck), c = fcCounts(keys);
+  const newToday = Math.min(c.nw, Math.max(0, NEW_PER_DAY - newUsedToday()));
+  const total = c.due + newToday;
+  $("fcTodaySub").textContent = total ? `${c.due} do powtórki + ${newToday} nowych` : (c.tomorrow ? `na dziś zrobione ✓ (jutro: ${c.tomorrow})` : "na dziś zrobione ✓");
+  $("fcToday").disabled = total === 0;
+  $("fcMoreSub").textContent = c.nw ? `+${Math.min(MORE, c.nw)} nowych kart (zostało ${c.nw})` : "wszystkie karty już poznane";
+  $("fcMore").disabled = c.nw === 0;
+  $("fcBrowseSub").textContent = `wszystkie ${keys.length} po kolei, bez ocen`;
+  // boxes
+  const labels = ["nowe","1","2","3","4","5 ✓"];
+  $("fcBoxes").innerHTML = c.box.map((n,i) => `<div class="b${i}" style="width:${100*n/keys.length}%"></div>`).join("");
+  $("fcLegend").innerHTML = c.box.map((n,i) => `<span><span class="dot b${i}"></span>${i ? "pudełko " + labels[i] : labels[0]} <b>${n}</b></span>`).join("");
+  $("fcBoxNum").textContent = `${c.box[5]} / ${keys.length} opanowanych (${prefs.fcDir === "en" ? "EN → PL" : "PL → EN"})`;
+  $("hdrMeta").textContent = "";
+  show("fcMenu");
+}
+
+/* ---------- study session ---------- */
+let F = null;
+function fcStart(mode){
+  const keys = deckKeys(prefs.fcDeck), t = today();
+  let queue;
+  if(mode === "browse") queue = keys.slice();
+  else {
+    const due = shuffle(keys.filter(k => cst(k) && cst(k).d <= t));
+    const fresh = keys.filter(k => !cst(k));
+    const nNew = mode === "more" ? MORE : Math.max(0, NEW_PER_DAY - newUsedToday());
+    queue = mode === "more" ? fresh.slice(0, nNew) : due.concat(fresh.slice(0, nNew));
+  }
+  if(!queue.length) return;
+  F = {mode, queue, i:0, flipped:false, res:{know:0, almost:0, dont:0}, firstSeen:new Set(), ex:null};
+  $("fcRun").classList.remove("hidden"); $("fcDone").classList.add("hidden");
+  show("fcStudy"); fcRender();
+}
+function exampleFor(k){
+  const ids = BYKEY[k] || []; if(!ids.length) return null;
+  return ALLQ[ids[Math.floor(Math.random()*ids.length)]];
+}
+function fcRender(){
+  const k = F.queue[F.i], w = W[k], en = prefs.fcDir === "en", s = cst(k);
+  F.flipped = false; F.ex = exampleFor(k); F.hint = false;
+  const left = F.queue.length - F.i;
+  $("fcCount").textContent = F.mode === "browse" ? `Karta ${F.i+1} / ${F.queue.length}` : `Zostało: ${left}`;
+  $("fcTag").textContent = (F.mode === "browse" ? "Przeglądanie" : s ? `pudełko ${s.b}` : "nowa") + " · " + (en ? "EN → PL" : "PL → EN");
+  $("fcGrades").classList.add("hidden");
+  $("fcNav").classList.toggle("hidden", F.mode !== "browse");
+  $("fcPrev").disabled = F.i === 0;
+  $("fcNext").textContent = F.i + 1 < F.queue.length ? "Następna →" : "Koniec ✓";
+  $("fcKeys").innerHTML = F.mode === "browse"
+    ? `<kbd>Spacja</kbd> odwróć · <kbd>←</kbd> <kbd>→</kbd> poprzednia / następna`
+    : `<kbd>Spacja</kbd> odwróć · <kbd>1</kbd> nie wiem · <kbd>2</kbd> prawie · <kbd>3</kbd> wiem`;
+  drawFace();
+}
+function drawFace(){
+  const k = F.queue[F.i], w = W[k], en = prefs.fcDir === "en", ex = F.ex, el = $("flash");
+  el.classList.toggle("back", F.flipped);
+  el.style.transform = ""; el.style.opacity = "";
+  const setTag = `<span class="tag settag">${k.slice(0,2)}</span>`;
+  if(!F.flipped){
+    let hint = "";
+    if(F.hint && ex){
+      hint = en ? `<div class="ex">${esc(ex.s).replace("___", `<b>${esc(ex.c)}</b>`)}</div>`
+                : `<div class="ex">${esc(ex.s).replace("___", "<b>_____</b>")}</div>`;
+    }
+    el.innerHTML = `<span class="side">${en ? "English" : "Po polsku"}</span>${setTag}
+      <div class="big">${esc(en ? w.w : w.pl)}</div>${hint}
+      <div class="tapnote">${ex && !F.hint ? `<button class="btn link" id="fcHint">Podpowiedź: zdanie z testów</button><br>` : ""}stuknij, żeby odwrócić</div>`;
+    const hb = $("fcHint"); if(hb) hb.onclick = e => { e.stopPropagation(); F.hint = true; drawFace(); };
+  } else {
+    const exHtml = ex ? `<div class="ex">${esc(ex.s).replace("___", `<b>${esc(ex.c)}</b>`)}</div>` : "";
+    el.innerHTML = `<span class="side">${en ? "Po polsku" : "English"}</span>${setTag}
+      <div class="big">${esc(en ? w.pl : w.w)}</div>
+      <div class="mid">${esc(en ? w.w : w.pl)}</div>
+      <div class="def">${esc(w.en)}</div>${exHtml}`;
+  }
+  $("fcGrades").classList.toggle("hidden", !(F.flipped && F.mode !== "browse"));
+}
+function fcFlip(){ if(!F) return; F.flipped = !F.flipped; drawFace(); }
+
+function fcGrade(g){
+  if(!F || F.mode === "browse" || !F.flipped) return;
+  const k = F.queue[F.i], dir = prefs.fcDir, t = today();
+  const wasNew = !cards[dir][k];
+  const s = cards[dir][k] || {b:0, d:t, r:0};
+  if(g === "know"){ s.b = Math.min(5, Math.max(s.b, 1) + 1); s.d = t + FC_INT[s.b]; }
+  else if(g === "almost"){ s.b = Math.max(1, s.b); s.d = t + 1; }
+  else { s.b = 1; s.d = t; }
+  s.r = (s.r || 0) + 1;
+  cards[dir][k] = s;
+  if(wasNew){ const nd = cards.newDay[dir]; if(nd.d !== t){ nd.d = t; nd.n = 0; } nd.n++; }
+  save(LS.cards, cards);
+  if(!F.firstSeen.has(k)){ F.firstSeen.add(k); F.res[g]++; }
+  if(g === "dont"){                    // show again later in this session
+    const pos = Math.min(F.queue.length, F.i + 1 + 4);
+    F.queue.splice(pos, 0, k);
+  }
+  F.i++;
+  if(F.i < F.queue.length) fcRender(); else fcFinish();
+}
+function fcFinish(){
+  $("fcRun").classList.add("hidden"); $("fcDone").classList.remove("hidden");
+  if(F.mode === "browse"){
+    $("fcDoneTitle").textContent = "Przejrzane ✓";
+    $("fcDoneText").textContent = `Przejrzałaś ${F.queue.length} kart. Żeby utrwalić słówka, ucz się w trybie „Na dziś”.`;
+  } else {
+    const r = F.res, n = r.know + r.almost + r.dont;
+    $("fcDoneTitle").textContent = "Sesja zakończona 🎉";
+    $("fcDoneText").innerHTML = `${n} ${plural(n,"karta","karty","kart")}: <b style="color:var(--ok)">${r.know} wiem</b> · <b style="color:var(--mid)">${r.almost} prawie</b> · <b style="color:var(--bad)">${r.dont} nie wiem</b> (przy pierwszym podejściu).<br>Karty wrócą w swoich terminach – zajrzyj jutro do „Na dziś”.`;
+  }
+  const nw = fcCounts(deckKeys(prefs.fcDeck)).nw;
+  $("fcDoneMore").classList.toggle("hidden", nw === 0);
+}
+$("fcToday").onclick = () => fcStart("today");
+$("fcMore").onclick = () => fcStart("more");
+$("fcBrowse").onclick = () => fcStart("browse");
+$("fcDoneMore").onclick = () => fcStart("more");
+$("fcDoneMenu").onclick = renderFc;
+$("fcQuit").onclick = renderFc;
+$("fcGrades").querySelectorAll("button").forEach(b => b.onclick = () => fcGrade(b.dataset.g));
+function fcMove(d){
+  if(!F || F.mode !== "browse") return;
+  const j = F.i + d;
+  if(j < 0) return;
+  if(j >= F.queue.length){ fcFinish(); return; }
+  F.i = j; fcRender();
+}
+$("fcPrev").onclick = () => fcMove(-1);
+$("fcNext").onclick = () => fcMove(1);
+
+/* tap to flip, swipe to grade (or to navigate when browsing) */
+(function swipe(){
+  const el = $("flash"); let x0 = null, y0 = 0, dx = 0, moved = false;
+  el.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; x0 = e.clientX; y0 = e.clientY; dx = 0; moved = false; el.setPointerCapture(e.pointerId); });
+  el.addEventListener("pointermove", e => {
+    if(x0 === null) return;
+    dx = e.clientX - x0;
+    if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(e.clientY - y0)) moved = true;
+    if(!moved) return;
+    const canGrade = F && F.mode !== "browse" && F.flipped;
+    if(!canGrade && !(F && F.mode === "browse")) return;
+    el.classList.add("dragging");
+    el.style.transform = `translateX(${dx}px) rotate(${dx/25}deg)`;
+    el.classList.toggle("swipe-ok", canGrade && dx > 60); el.classList.toggle("swipe-bad", canGrade && dx < -60);
+  });
+  const end = () => {
+    if(x0 === null) return;
+    el.classList.remove("dragging","swipe-ok","swipe-bad");
+    const was = moved, d = dx; x0 = null;
+    if(!was){ fcFlip(); return; }
+    el.style.transform = "";
+    if(Math.abs(d) < 90 || !F) return;
+    if(F.mode === "browse") fcMove(d < 0 ? 1 : -1);
+    else if(F.flipped) fcGrade(d > 0 ? "know" : "dont");
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", () => { x0 = null; el.classList.remove("dragging","swipe-ok","swipe-bad"); el.style.transform = ""; });
+})();
+
+document.addEventListener("keydown", e => {
+  if($("fcStudy").classList.contains("hidden") || !F || $("fcRun").classList.contains("hidden")) return;
+  const k = e.key;
+  if(k === " " || k === "Enter"){ e.preventDefault(); if(F.mode === "browse" && F.flipped && k === "Enter") fcMove(1); else fcFlip(); return; }
+  if(F.mode === "browse"){ if(k === "ArrowRight") fcMove(1); if(k === "ArrowLeft") fcMove(-1); return; }
+  if(!F.flipped) return;
+  if(k === "1" || k === "ArrowLeft") fcGrade("dont");
+  else if(k === "2" || k === "ArrowDown") fcGrade("almost");
+  else if(k === "3" || k === "ArrowRight") fcGrade("know");
+});
+
+prefs.tab === "fc" ? renderFc() : renderMenu();
 </script>
 </body>
 </html>
